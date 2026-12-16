@@ -4,6 +4,30 @@ Welcome to the online repository for the **Zebrafish Visual Motor Response (VMR)
 
 The pipeline is under ongoing development and may be updated to accommodate different research projects and publications. Its development is informed by the pioneering work of researchers in the VMR and AEBR fields. Please see the References section at the end of this document for further details.
 
+## VMR Analysis
+
+The VMR assay measures visual function by quantifying changes in the locomotor activity of zebrafish larvae in response to light onset and light offset. In the published protocol used with this pipeline (Scott et al., 2022; see Publications Using This Pipeline), larvae at 5 days post-fertilization (dpf) are tested individually in a 96-well plate using the ZebraLab system, which is isolated from outside vibration and light. Each larva is dark-adapted for 40 minutes and then exposed to three consecutive trials of light onset and light offset periods, each lasting 30 minutes. Light changes are abrupt and are not fading, and motor activity is recorded under infrared illumination with a camera. The functional tests are performed between 10 a.m. and 3 p.m.
+
+### Analysis Workflow
+
+The repository's [VMR Analysis_stats_v2.5.r](VMR%20Analysis_stats_v2.5.r) script performs the core VMR analysis:
+
+1. **Raw data recoding.** The script reads ZebraLab CSV files with `time`, `animal`, and `activ` columns, removes records with `activ == 1`, counts the remaining records in each 1-second interval for wells 0–95, and writes the recoded activity to `<input>_vmr.fraction.csv`.
+2. **Grouping and interval assignment.** A grouping file with `animal` and `Groups` columns assigns wells to experimental groups, and a bin-assignment file maps recording time to `StimulusGroup`, `LightGroup`, `TimeGroup` (repeat cycle), and `TimeSecond`. The script merges these assignments with the recoded activity.
+3. **Activity summarization.** Mean activity and standard deviation are calculated by time and group, and combined across repeat cycles by time, group, and light condition (`Light-On` or `Light-Off`).
+4. **Statistical testing.** For each predefined light-condition interval spanning the four repeat cycles, the script runs a one-way ANOVA and a Kruskal–Wallis test across the configured groups, followed by Tukey's HSD pairwise comparisons. The results are exported to `<ExpID>_ANOVA-KWrank.xlsx` and `<ExpID>_TukeyHSD.xlsx` in the experiment folder.
+
+### Running the Script
+
+1. Install the R packages `xlsx` and `ggplot2`, which the script loads.
+2. In the folder for the experiment, provide the raw ZebraLab CSV file(s), the grouping CSV file(s), and the bin-assignment CSV file, using the input columns described above.
+3. At the top of the script, set the working directory with `setwd(...)` and update `ExpID`, `binAssignment.file`, `vmr.files.combination`, `grouping_files`, and `Groups`. List raw files and grouping files in corresponding order.
+4. Run the script in R. Recoded plate-level data are written to the experiment folder for each input file, and the statistical tables are written as Excel files in the same folder.
+
+### Analysis Automation
+
+The full VMR analysis chain has been automated as a workflow operated through a graphical interface, maintained separately from this repository. The automated workflow covers raw data recoding, grouping and light-interval mapping, activity summarization, statistical testing, plotting, report output, and multi-experiment merging. The automation has been implemented and currently remains under testing and validation. The implementation is not included in this repository; the R script in this repository provides the core recoding, grouping and interval mapping, activity summarization, and statistical-testing steps described above.
+
 ## AEBR Analysis
 
 The AEBR assay is used alongside the VMR assay to distinguish visual dysfunction from general motor or developmental deficits. In the combined VMR/AEBR protocol, zebrafish larvae at 5 days post-fertilization (dpf) are tested individually in a 96-well plate using the ZebraLab system. For AEBR testing, larvae are adapted for 10 minutes under normal light illumination and then presented with three consecutive vibrational stimuli (200 Hz for 500 ms) at 5-minute intervals. Motor activity is recorded with the same ZebraLab imaging system used for VMR and is summarized from the raw activity data using the same activity-summarization framework. Mean activity at the onset of acoustic stimulation is compared between experimental groups and controls using Tukey's honestly significant difference (HSD) test. This provides a vision-independent measure of acoustically evoked startle behavior and general locomotor function.
